@@ -1,65 +1,95 @@
-import Image from "next/image";
+import { createClient } from '@/lib/supabase/server'
+import { Hero } from '@/components/portfolio/hero'
+import { GlobalBackground } from '@/components/portfolio/global-background'
+import { Skills } from '@/components/portfolio/skills'
+import { Projects } from '@/components/portfolio/projects'
+import { Experience } from '@/components/portfolio/experience'
+import { Education } from '@/components/portfolio/education'
+import { Certificates } from '@/components/portfolio/certificates'
+import { BlogPreview } from '@/components/portfolio/blog-preview'
+import { Contact } from '@/components/portfolio/contact'
 
-export default function Home() {
+export const revalidate = 60; // Revalidate every minute
+
+export default async function Home() {
+  const supabase = await createClient()
+
+  // Fetch Hero Data & Avatar
+  const { data: heroData } = await supabase.from('hero_section').select('*').limit(1).single()
+  const { data: profileData } = await supabase.from('profiles').select('avatar_url, avatar_size, avatar_fit').limit(1).single()
+  const { data: socialRes } = await supabase.from('social_links').select('*')
+  const { data: themeRes } = await supabase.from('site_settings').select('*').limit(1).maybeSingle()
+  
+  const socials = (socialRes || []).reduce((acc: any, link: any) => {
+    acc[link.platform.toLowerCase()] = link.url
+    return acc
+  }, {})
+  
+  const fullHeroData = heroData ? { 
+    ...heroData, 
+    avatar_url: profileData?.avatar_url,
+    avatar_size: profileData?.avatar_size || 'md',
+    avatar_fit: profileData?.avatar_fit || 'cover',
+    socials,
+    theme: themeRes || null
+  } : null;
+  
+  // Fetch Skills Data
+  const { data: skillsData } = await supabase.from('skills').select('*').order('sort_order', { ascending: true })
+
+  // Fetch Projects Data
+  const { data: projectsData } = await supabase.from('projects').select('*').order('sort_order', { ascending: true })
+
+  // Fetch New Sections
+  const { data: experienceData } = await supabase.from('experience').select('*').order('start_date', { ascending: false })
+  const { data: educationData } = await supabase.from('academic').select('*').order('year', { ascending: false })
+  const { data: certificatesData } = await supabase.from('certificates').select('*').order('issue_date', { ascending: false })
+  const { data: blogData } = await supabase.from('blog_posts').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(3)
+
+  // Fallback data if DB is empty
+  const defaultHero = {
+    greeting: "Hi,",
+    name: "Ayush Dwivedi",
+    roles: ["Data Analyst", "Machine Learning Engineer", "Software Developer"],
+    resume_url: "#",
+    avatar_url: profileData?.avatar_url,
+    avatar_size: profileData?.avatar_size || 'md',
+    avatar_fit: profileData?.avatar_fit || 'cover',
+    socials: {},
+    theme: themeRes || null
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    <main className="min-h-screen font-sans selection:bg-cyan-500/30 text-foreground">
+      <GlobalBackground theme={themeRes} />
+      <Hero data={fullHeroData || defaultHero} />
+      
+      {skillsData && skillsData.length > 0 && (
+        <Skills skills={skillsData} />
+      )}
+      
+      {projectsData && projectsData.length > 0 && (
+        <Projects projects={projectsData} />
+      )}
+      
+      {/* Dynamic sections that render if data exists */}
+      {experienceData && experienceData.length > 0 && (
+        <Experience experience={experienceData} />
+      )}
+      
+      {educationData && educationData.length > 0 && (
+        <Education education={educationData} />
+      )}
+      
+      {certificatesData && certificatesData.length > 0 && (
+        <Certificates certificates={certificatesData} />
+      )}
+      
+      {blogData && blogData.length > 0 && (
+        <BlogPreview posts={blogData} />
+      )}
+
+      <Contact />
+    </main>
+  )
 }
