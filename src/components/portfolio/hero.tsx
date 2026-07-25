@@ -102,14 +102,18 @@ export function Hero({ data }: HeroProps) {
           className="max-w-4xl mx-auto text-center flex flex-col items-center"
         >
           {data.avatar_url && (
-            <motion.div 
-              animate={{ x: theme.avatar_x || 0, y: theme.avatar_y || 0 }}
-              transition={{ type: "spring", stiffness: 100 }}
-              style={getShapeStyle(avatarShape)}
-              className={`relative z-20 mb-8 border-4 border-white/10 overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.5)] bg-zinc-50 dark:bg-zinc-900 ${sizeClass}`}
-            >
-              <img src={data.avatar_url} alt={data.name} className={`w-full h-full ${fitClass}`} />
-            </motion.div>
+            <div style={{ perspective: 1000 }} className="z-20 mb-8 cursor-pointer relative">
+              <motion.div 
+                animate={{ x: theme.avatar_x || 0, y: theme.avatar_y || 0 }}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.9, rotateY: 180 }}
+                transition={{ type: "spring", stiffness: 150, damping: 15 }}
+                style={getShapeStyle(avatarShape)}
+                className={`relative border-4 border-white/10 overflow-hidden shadow-[0_0_40px_rgba(0,0,0,0.5)] bg-zinc-50 dark:bg-zinc-900 ${sizeClass}`}
+              >
+                <img src={data.avatar_url} alt={data.name} className={`w-full h-full ${fitClass}`} />
+              </motion.div>
+            </div>
           )}
           {data.greeting && data.greeting !== "Hi," && data.greeting.trim() !== "" && (
             <h2 className={`text-xl md:text-2xl font-medium mb-4 ${greetingClass}`}>{data.greeting}</h2>

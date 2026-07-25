@@ -52,6 +52,31 @@ export function GalaxyBackground() {
           />
         )
       })}
+
+      {/* Shooting Stars */}
+      {[...Array(6)].map((_, i) => (
+        <motion.div
+          key={`shooting-${i}`}
+          className="absolute h-[2px] bg-gradient-to-r from-transparent via-cyan-100 to-transparent shadow-[0_0_10px_rgba(255,255,255,0.8)]"
+          style={{
+            width: Math.random() * 150 + 50 + 'px',
+            left: '-20%',
+            top: Math.random() * 100 + '%',
+            rotate: '25deg',
+          }}
+          animate={{
+            x: ['0vw', '150vw'],
+            y: ['0vh', '150vh'],
+            opacity: [0, 1, 0],
+          }}
+          transition={{
+            duration: Math.random() * 1.5 + 1,
+            repeat: Infinity,
+            delay: Math.random() * 8,
+            ease: 'linear'
+          }}
+        />
+      ))}
     </div>
   )
 }
